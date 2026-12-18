@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jashpur Foodies - Restaurant Partner Panel</title>
+  
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Firebase SDK (v10 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- ================= AUTH MODAL (LOGIN / SIGNUP) ================= -->
+  <div id="authContainer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto custom-scrollbar">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 bg-gradient-to-tr from-amber-500 to-orange-600 rounded-2xl mx-auto flex items-center justify-center text-white text-2xl shadow-lg shadow-orange-600/30 mb-3">
+          <i class="fa-solid fa-store"></i>
+        </div>
+        <h2 class="text-2xl font-black text-slate-900 tracking-tight">Partner Portal</h2>
+        <p class="text-xs text-orange-600 font-bold uppercase tracking-wider mt-1">Jashpur Foodies Kitchen</p>
+      </div>
+
+      <!-- Auth Switch Tabs -->
+      <div class="flex bg-slate-100 p-1 rounded-xl mb-6 text-xs font-bold">
+        <button id="tabBtnLogin" onclick="toggleAuthTab('login')" class="flex-1 py-2 rounded-lg bg-white shadow text-orange-600 transition">Partner Sign In</button>
+        <button id="tabBtnSignup" onclick="toggleAuthTab('signup')" class="flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-700 transition">Register Kitchen</button>
+      </div>
+
+      <div id="authAlert" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl flex items-center gap-2">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span id="authAlertMsg">Error</span>
+      </div>
+       <!-- SIGN IN FORM -->
+      <form id="partnerLoginForm" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Registered Email</label>
+          <input type="email" id="loginEmail" required placeholder="partner@restaurant.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Password</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <button type="submit" class="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2 mt-4">
+          <span>Sign In to Dashboard</span>
+          <i class="fa-solid fa-arrow-right text-xs"></i>
+        </button>
+      </form>
+
+      <!-- SIGN UP FORM (Saved to /restaurants/{uid} with approved: false) -->
+      <form id="partnerSignupForm" class="hidden space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Restaurant Name</label>
+          <input type="text" id="regName" required placeholder="Spice Symphony" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Business Email</label>
+          <input type="email" id="regEmail" required placeholder="kitchen@spicesymphony.com" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Primary Cuisine</label>
+          <input type="text" id="regCuisine" required placeholder="Indian, Biryani, Mughlai" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Contact Phone</label>
+          <input type="tel" id="regPhone" required placeholder="+91 98765 11111" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kitchen Address</label>
+          <textarea id="regAddress" required rows="2" placeholder="Full restaurant street address, landmark, PIN" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Operating Hours</label>
+          <input type="text" id="regHours" required placeholder="10:00 AM - 11:00 PM" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Create Password</label>
+          <input type="password" id="regPassword" required placeholder="Minimum 6 characters" class="w-full px-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <p class="text-[11px] text-amber-600 bg-amber-50 p-2 rounded-lg leading-tight">Notice: Newly registered restaurants will require verification and approval from the Jashpur Foodies Admin.</p>
+        <button type="submit" class="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition flex items-center justify-center gap-2 mt-4">
+          <span>Register Restaurant</span>
+          <i class="fa-solid fa-check text-xs"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+   <!-- ================= TOP HEADER ================= -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4">
+      
+      <!-- Brand & Name -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-orange-600 text-white flex items-center justify-center text-lg font-black shadow-md shadow-orange-600/30">
+          <i class="fa-solid fa-utensils"></i>
+        </div>
+        <div>
+          <h1 id="topRestName" class="font-extrabold text-slate-900 text-base leading-tight">Restaurant Partner</h1>
+          <span id="topApprovalBadge" class="inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending Approval
+          </span>
+        </div>
+      </div>
+
+      <!-- Sign Out -->
+      <div class="flex items-center gap-3">
+        <button id="enableOrderAlertsBtn" onclick="enableOrderAlerts()" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-xs font-bold">
+          <i class="fa-solid fa-bell mr-1"></i> Enable Alerts
+        </button>
+        <button onclick="handleLogout()" class="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 text-xs font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">Sign Out</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= UNAPPROVED NOTICE BANNER ================= -->
+  <div id="unapprovedBanner" class="hidden bg-amber-500 text-white text-xs px-4 py-2.5 font-bold shadow-sm">
+    <div class="max-w-6xl mx-auto flex items-center gap-2">
+      <i class="fa-solid fa-circle-exclamation text-sm"></i>
+      <span>Your kitchen is currently under review by Admin. You can organize your menu, but customers will only see your restaurant after admin approval.</span>
+    </div>
+  </div>
+  <!-- ================= NAVIGATION TABS ================= -->
+  <nav class="bg-white border-b border-slate-200 sticky top-[65px] z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-8 flex space-x-1 sm:space-x-4 overflow-x-auto custom-scrollbar">
+      <button onclick="switchTab('orders')" id="tabBtn-orders" class="nav-tab active flex items-center gap-2 py-3 px-4 border-b-2 border-orange-600 text-orange-600 font-extrabold text-xs uppercase tracking-wider shrink-0 transition">
+        <i class="fa-solid fa-kitchen-set"></i>
+        <span>Live Orders</span>
+        <span id="activeOrdersBadge" class="hidden px-2 py-0.5 rounded-full bg-orange-100 text-orange-600 text-[10px] font-black">0</span>
+      </button>
+
+      <button onclick="switchTab('menu')" id="tabBtn-menu" class="nav-tab flex items-center gap-2 py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-bold text-xs uppercase tracking-wider shrink-0 transition">
+        <i class="fa-solid fa-book-open"></i>
+        <span>Menu Management</span>
+        <span id="menuCountBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px]">0</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="tabBtn-reports" class="nav-tab flex items-center gap-2 py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-bold text-xs uppercase tracking-wider shrink-0 transition">
+        <i class="fa-solid fa-chart-line"></i>
+        <span>Sales & Reports</span>
+      </button>
+
+      <button onclick="switchTab('profile')" id="tabBtn-profile" class="nav-tab flex items-center gap-2 py-3 px-4 border-b-2 border-transparent text-slate-500 hover:text-slate-800 font-bold text-xs uppercase tracking-wider shrink-0 transition">
+        <i class="fa-solid fa-id-card"></i>
+        <span>Kitchen Profile</span>
+      </button>
+    </div>
+  </nav>
+  <!-- ================= MAIN CONTENT ================= -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- ================= 1. TAB: LIVE ORDERS ================= -->
+    <section id="viewOrders" class="space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Kitchen Display & Orders</h2>
+          <p class="text-xs text-slate-500">Live order processing: Accept &rarr; Preparing &rarr; Ready for Pickup</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="orderStatusFilter" onchange="renderOrders()" class="text-xs px-3 py-2 bg-white rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500 font-bold">
+            <option value="ACTIVE">All Active Kitchen Orders</option>
+            <option value="PLACED">Placed (Need Response)</option>
+            <option value="ACCEPTED">Accepted</option>
+            <option value="PREPARING">Preparing in Kitchen</option>
+            <option value="READY_FOR_PICKUP">Ready for Pickup</option>
+            <option value="COMPLETED">Completed / Picked Up</option>
+            <option value="ALL">Entire Order History</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Orders Feed Grid -->
+      <div id="kitchenOrdersFeed" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Rendered dynamically -->
+        <div class="col-span-full py-16 text-center text-slate-400 text-xs bg-white rounded-3xl border border-slate-100">
+          <i class="fa-solid fa-fire-burner text-3xl mb-2 text-slate-300"></i>
+          <p>No active kitchen orders right now.</p>
+        </div>
+      </div>
+    </section>
+    <!-- ================= 2. TAB: MENU MANAGEMENT ================= -->
+    <section id="viewMenu" class="hidden space-y-5">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900">Menu Catalog</h2>
+          <p class="text-xs text-slate-500">Add, edit, or toggle availability of food items</p>
+        </div>
+        <button onclick="openMenuItemModal()" class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-2xl text-xs font-bold shadow-lg shadow-orange-600/30 transition flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add Food Item</span>
+        </button>
+      </div>
+
+      <!-- Menu Items Grid -->
+      <div id="restaurantMenuItems" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <!-- Rendered dynamically -->
+      </div>
+    </section>
+
+    <!-- ================= 3. TAB: REPORTS ================= -->
+    <section id="viewReports" class="hidden space-y-6">
+      <div>
+        <h2 class="text-xl font-extrabold text-slate-900">Sales & COD Volume</h2>
+        <p class="text-xs text-slate-500">Performance insights based on completed orders</p>
+      </div>
+
+      <!-- Analytics Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Delivered COD Gross</span>
+          <h3 id="reportGrossRevenue" class="text-3xl font-black text-slate-900">₹0</h3>
+          <span class="text-[10px] text-emerald-600 font-bold mt-1 inline-block">Cash On Delivery</span>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Total Completed Orders</span>
+          <h3 id="reportDeliveredCount" class="text-3xl font-black text-slate-900">0</h3>
+          <span class="text-[10px] text-slate-400 mt-1 inline-block">Customer fulfillments</span>
+        </div>
+        <div class="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Cancelled Orders</span>
+          <h3 id="reportCancelledCount" class="text-3xl font-black text-red-500">0</h3>
+          <span class="text-[10px] text-red-400 mt-1 inline-block">Rejected or canceled</span>
+        </div>
+      </div>
+      <!-- Completed Orders History -->
+      <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+        <div class="p-5 border-b border-slate-100">
+          <h3 class="font-extrabold text-base text-slate-900">Completed Orders Log</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs text-slate-600">
+            <thead class="bg-slate-50 text-slate-400 uppercase font-bold tracking-wider">
+              <tr>
+                <th class="p-3.5 pl-6">Order ID</th>
+                <th class="p-3.5">Customer Contact</th>
+                <th class="p-3.5">Items</th>
+                <th class="p-3.5">Total Amount</th>
+                <th class="p-3.5 pr-6 text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="completedOrdersTable" class="divide-y divide-slate-100">
+              <tr><td colspan="5" class="text-center py-6 text-slate-400">No completed orders yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <!-- ================= 4. TAB: PROFILE ================= -->
+    <section id="viewProfile" class="hidden space-y-5">
+      <div>
+        <h2 class="text-xl font-extrabold text-slate-900">Kitchen Profile & Information</h2>
+        <p class="text-xs text-slate-500">Keep your address, operating hours, and cuisines up to date</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm max-w-2xl space-y-4">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Restaurant availability</h3>
+            <p class="text-xs text-slate-500 mt-1">ON hone par customers ko restaurant aur menu dikhega.</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold">
+            <input id="restaurantOpenToggle" type="checkbox" class="w-5 h-5 accent-emerald-600" onchange="saveRestaurantAvailability(this.checked)">
+            <span id="restaurantOpenLabel">Unavailable</span>
+          </label>
+        </div>
+        <div class="border-t border-slate-100 pt-4 space-y-3">
+          <div>
+            <h3 class="font-extrabold text-sm text-slate-900">Packaging charges</h3>
+            <p class="text-xs text-slate-500 mt-1">Restaurant chahe to packaging charge le sakta hai, ya OFF rakh sakta hai.</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold">
+            <input id="packagingEnabledToggle" type="checkbox" class="w-4 h-4 accent-orange-600" onchange="togglePackagingFields()">
+            Packaging charge lena hai
+          </label>
+          <div id="packagingChargeFields" class="hidden">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Packaging charge per order (₹)</label>
+            <input id="packagingChargeInput" type="number" min="0" step="1" value="0" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+          </div>
+          <button type="button" onclick="savePackagingSettings()" class="px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold">Save packaging settings</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm max-w-2xl space-y-4">
+        <form id="restaurantProfileForm" class="space-y-4">
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Restaurant Name</label>
+            <input type="text" id="profName" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Email (Read Only)</label>
+            <input type="email" id="profEmail" disabled class="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-500 cursor-not-allowed" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Primary Cuisines</label>
+              <input type="text" id="profCuisine" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Contact Phone</label>
+              <input type="tel" id="profPhone" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Operating Hours</label>
+            <input type="text" id="profHours" required placeholder="e.g. 10:00 AM - 11:00 PM" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          </div>
+          <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Pickup Address</label>
+            <textarea id="profAddress" required rows="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
+          </div>
+          <div class="p-3 rounded-xl bg-orange-50 border border-orange-100 space-y-2">
+            <p class="text-xs font-bold text-slate-800">Restaurant GPS location</p>
+            <p id="restaurantGpsStatus" class="text-[11px] text-slate-600">Distance calculate karne ke liye ek baar kitchen par GPS location save karein.</p>
+            <button type="button" onclick="saveRestaurantCurrentLocation()" class="w-full py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-bold">📍 Save current restaurant location</button>
+          </div>
+          <button type="submit" class="w-full py-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm rounded-xl shadow-lg shadow-orange-600/30 transition">
+            Save Kitchen Information
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= ADD / EDIT FOOD ITEM MODAL ================= -->
+  <div id="menuItemModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="menuModalTitle" class="font-extrabold text-base text-slate-900">Add New Food Item</h3>
+        <button onclick="closeMenuItemModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      
+      <form id="menuItemForm" class="space-y-3.5">
+        <input type="hidden" id="editItemId" />
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Dish Name</label>
+          <input type="text" id="itemTitle" required placeholder="Paneer Butter Masala" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Price (₹)</label>
+          <input type="number" id="itemPrice" required min="1" placeholder="240" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Short Description</label>
+          <textarea id="itemDesc" required rows="2" placeholder="Rich & creamy cottage cheese gravy cooked with authentic spices" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Hosted Food Image URL</label>
+          <input type="url" id="itemImage" required placeholder="https://images.unsplash.com/photo-..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500" />
+          <p class="text-[10px] text-slate-400 mt-0.5">Use hosted web image URLs (Unsplash, Imgur, etc.)</p>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="itemAvailable" checked class="w-4 h-4 text-orange-600 rounded border-slate-300 focus:ring-orange-500" />
+          <label for="itemAvailable" class="text-xs font-bold text-slate-700">Available for ordering right now</label>
+        </div>
+        <div class="flex gap-2 justify-end pt-2">
+          <button type="button" onclick="closeMenuItemModal()" class="px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white rounded-xl shadow-md shadow-orange-600/30 transition">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FIREBASE & APP LOGIC ================= -->
+  <script>
+    // --- 1. FIREBASE CONFIGURATION ---
+    const firebaseConfig = {
+  apiKey: "AIzaSyAOxCuCZUMtrU4RN4eW5SrUZ5FvIbOh5PI",
+  authDomain: "khana-khazana-279b1.firebaseapp.com",
+  databaseURL: "https://khana-khazana-279b1-default-rtdb.firebaseio.com",
+  projectId: "khana-khazana-279b1",
+  storageBucket: "khana-khazana-279b1.firebasestorage.app",
+  messagingSenderId: "580734751511",
+  appId: "1:580734751511:web:135d0f30ec5dddca8c5d52"
+};
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    const auth = firebase.auth();
+    const db = firebase.database();
+
+    // App State
+    let currentPartner = null;
+    let restaurantProfile = null;
+    let menuItems = {};
+    let restaurantOrders = {};
+    const seenRestaurantOrderIds = new Set();
+    function showOrderAlert(title, body) {
+      let toast = document.getElementById("jfOrderAlertToast");
+      if (!toast) {
+        toast = document.createElement("div");
+        toast.id = "jfOrderAlertToast";
+        toast.style.cssText = "position:fixed;right:16px;top:90px;z-index:9999;max-width:340px;background:#0f172a;color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 12px 30px #0003;font:600 13px sans-serif";
+        document.body.appendChild(toast);
+      }
+      toast.textContent = title + " — " + body;
+      toast.style.display = "block";
+      clearTimeout(window.jfOrderToastTimer);
+      window.jfOrderToastTimer = setTimeout(() => { toast.style.display = "none"; }, 7000);
+      if ("Notification" in window && Notification.permission === "granted") {
+        try { new Notification(title, { body, tag: "jashpur-foodies-order" }); } catch (e) { console.warn(e); }
+      }
+      try { if (navigator.vibrate) navigator.vibrate([250, 100, 250]); } catch (e) {}
+    }
+    async function enableOrderAlerts() {
+      if (!("Notification" in window)) {
+        alert("This browser does not support notifications. Keep the restaurant panel open to see in-app order alerts.");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        alert("Order notifications enabled on this device. Keep in mind that background notifications need Firebase Cloud Messaging setup.");
+        document.getElementById("enableOrderAlertsBtn").innerHTML = '<i class="fa-solid fa-bell mr-1"></i> Alerts Enabled';
+      } else {
+        alert("Notifications were not allowed. You will still see alerts while this panel is open.");
+      }
+    }
+     // --- 2. AUTH FLOW ---
+    auth.onAuthStateChanged((user) => {
+      const authContainer = document.getElementById("authContainer");
+      if (user) {
+        currentPartner = user;
+        authContainer.classList.add("hidden");
+        listenToRestaurantProfile(user.uid);
+        initRealtimeListeners(user.uid);
+      } else {
+        currentPartner = null;
+        restaurantProfile = null;
+        authContainer.classList.remove("hidden");
+      }
+    });
+
+    function toggleAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById("tabBtnLogin").className = isLogin 
+        ? "flex-1 py-2 rounded-lg bg-white shadow text-orange-600 transition" 
+        : "flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-700 transition";
+      document.getElementById("tabBtnSignup").className = !isLogin 
+        ? "flex-1 py-2 rounded-lg bg-white shadow text-orange-600 transition" 
+        : "flex-1 py-2 rounded-lg text-slate-500 hover:text-slate-700 transition";
+
+      document.getElementById("partnerLoginForm").classList.toggle("hidden", !isLogin);
+      document.getElementById("partnerSignupForm").classList.toggle("hidden", isLogin);
+      document.getElementById("authAlert").classList.add("hidden");
+    }
+
+    // Login Submission
+    document.getElementById("partnerLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value.trim();
+      const alertBox = document.getElementById("authAlert");
+
+      alertBox.classList.add("hidden");
+      auth.signInWithEmailAndPassword(email, pass)
+        .catch(err => {
+          document.getElementById("authAlertMsg").innerText = err.message;
+          alertBox.classList.remove("hidden");
+        });
+    });
+
+    // Registration Submission -> writes /restaurants/{uid} with approved: false
+    document.getElementById("partnerSignupForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const cuisine = document.getElementById("regCuisine").value.trim();
+      const phone = document.getElementById("regPhone").value.trim();
+      const address = document.getElementById("regAddress").value.trim();
+      const hours = document.getElementById("regHours").value.trim();
+      const password = document.getElementById("regPassword").value.trim();
+      const alertBox = document.getElementById("authAlert");
+
+      alertBox.classList.add("hidden");
+       auth.createUserWithEmailAndPassword(email, password)
+        .then((cred) => {
+          return db.ref(`restaurants/${cred.user.uid}`).set({
+            name: name,
+            email: email,
+            cuisine: cuisine,
+            contact: phone,
+            phone: phone,
+            address: address,
+            hours: hours,
+            approved: false, // Mandatory approval flag
+            createdAt: Date.now()
+          });
+        })
+        .catch(err => {
+          document.getElementById("authAlertMsg").innerText = err.message;
+          alertBox.classList.remove("hidden");
+        });
+    });
+
+    function handleLogout() {
+      if (confirm("Log out from Restaurant Partner Panel?")) {
+        auth.signOut();
+      }
+    }
+
+    // --- 3. RESTAURANT PROFILE ---
+    function saveRestaurantCurrentLocation() {
+      if (!currentPartner) { alert('Pehle restaurant partner account mein login karein.'); return; }
+      const status = document.getElementById('restaurantGpsStatus');
+      if (!window.isSecureContext && location.hostname !== 'localhost') { status.textContent = 'GPS ke liye HTTPS/secure app zaroori hai.'; alert('Location ke liye HTTPS/secure WebView zaroori hai.'); return; }
+      if (!navigator.geolocation) { status.textContent = 'Is APK/WebView mein GPS support nahi hai. Mainhopweb Android settings mein Location permission enable karke APK rebuild karein.'; alert('Mainhopweb mein Location permission aur WebView geolocation support enable karke naya APK banayein.'); return; }
+      status.textContent = 'Location li ja rahi hai… Android permission prompt aaye to Allow karein.';
+      navigator.geolocation.getCurrentPosition((pos) => {
+        db.ref(`restaurants/${currentPartner.uid}`).update({
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          locationUpdatedAt: Date.now()
+        }).then(() => { status.textContent = `Location saved: ${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`; })
+          .catch(err => { status.textContent = 'Save failed: ' + err.message; });
+      }, (err) => { const reason = err && err.code === 1 ? 'Location permission denied. Phone Settings mein app Location allow karein. Agar Permissions option nahi hai, Mainhopweb se Location permission ke saath APK rebuild karein.' : err && err.code === 2 ? 'Phone GPS/location unavailable hai. Location ON karke dobara try karein.' : err && err.code === 3 ? 'Location timeout. GPS ON karke dobara try karein.' : 'Location nahi mil saki. HTTPS aur WebView permission check karein.'; status.textContent = reason; alert(reason); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    }
+
+    function listenToRestaurantProfile(uid) {
+      db.ref(`restaurants/${uid}`).on("value", (snap) => {
+        restaurantProfile = snap.val() || {};
+
+        document.getElementById("topRestName").innerText = restaurantProfile.name || "Restaurant Partner";
+          // Approval Badge & Banner
+        const badge = document.getElementById("topApprovalBadge");
+        const banner = document.getElementById("unapprovedBanner");
+        if (restaurantProfile.approved === true) {
+          badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-600";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Approved Partner`;
+          banner.classList.add("hidden");
+        } else {
+          badge.className = "inline-flex items-center gap-1.5 text-[10px] font-bold text-amber-600";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending Approval`;
+          banner.classList.remove("hidden");
+        }
+
+        // Fill form fields
+        document.getElementById("profName").value = restaurantProfile.name || "";
+        document.getElementById("profEmail").value = currentPartner.email || "";
+        document.getElementById("profCuisine").value = restaurantProfile.cuisine || "";
+        document.getElementById("profPhone").value = restaurantProfile.contact || restaurantProfile.phone || "";
+        document.getElementById("profHours").value = restaurantProfile.hours || "";
+        document.getElementById("profAddress").value = restaurantProfile.address || "";
+        const openToggle = document.getElementById("restaurantOpenToggle");
+        if (openToggle) {
+          openToggle.checked = restaurantProfile.isAvailable !== false;
+          document.getElementById("restaurantOpenLabel").textContent = openToggle.checked ? "Available" : "Unavailable";
+        }
+        const packagingToggle = document.getElementById("packagingEnabledToggle");
+        if (packagingToggle) {
+          packagingToggle.checked = restaurantProfile.packagingEnabled === true;
+          document.getElementById("packagingChargeInput").value = Number(restaurantProfile.packagingCharge || 0);
+          togglePackagingFields();
+        }
+        const gpsStatus = document.getElementById("restaurantGpsStatus");
+        if (gpsStatus) gpsStatus.textContent = Number.isFinite(Number(restaurantProfile.latitude)) && Number.isFinite(Number(restaurantProfile.longitude)) ? `Saved location: ${Number(restaurantProfile.latitude).toFixed(5)}, ${Number(restaurantProfile.longitude).toFixed(5)}` : 'Abhi GPS location save nahi hai.';
+      });
+    }
+
+    function saveRestaurantAvailability(isAvailable) {
+      if (!currentPartner) return;
+      const label = document.getElementById("restaurantOpenLabel");
+      label.textContent = isAvailable ? "Available" : "Unavailable";
+      db.ref(`restaurants/${currentPartner.uid}`).update({
+        isAvailable: !!isAvailable,
+        availabilityUpdatedAt: Date.now()
+      }).catch(err => {
+        alert("Availability save nahi hui: " + err.message);
+        document.getElementById("restaurantOpenToggle").checked = !isAvailable;
+        label.textContent = !isAvailable ? "Available" : "Unavailable";
+      });
+    }
+
+    function togglePackagingFields() {
+      const enabled = document.getElementById("packagingEnabledToggle").checked;
+      document.getElementById("packagingChargeFields").classList.toggle("hidden", !enabled);
+    }
+
+    function savePackagingSettings() {
+      if (!currentPartner) return;
+      const enabled = document.getElementById("packagingEnabledToggle").checked;
+      const charge = Math.max(0, Number(document.getElementById("packagingChargeInput").value || 0));
+      if (enabled && (!Number.isFinite(charge) || charge < 0)) {
+        alert("Valid packaging charge enter karein.");
+        return;
+      }
+      db.ref(`restaurants/${currentPartner.uid}`).update({
+        packagingEnabled: enabled,
+        packagingCharge: enabled ? charge : 0,
+        packagingUpdatedAt: Date.now()
+      }).then(() => alert(enabled ? `Packaging charge ₹${charge} save ho gaya.` : "Packaging charge OFF kar diya gaya."))
+        .catch(err => alert("Packaging settings save nahi hui: " + err.message));
+    }
+
+    document.getElementById("restaurantProfileForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentPartner) return;
+       db.ref(`restaurants/${currentPartner.uid}`).update({
+        name: document.getElementById("profName").value.trim(),
+        cuisine: document.getElementById("profCuisine").value.trim(),
+        contact: document.getElementById("profPhone").value.trim(),
+        phone: document.getElementById("profPhone").value.trim(),
+        hours: document.getElementById("profHours").value.trim(),
+        address: document.getElementById("profAddress").value.trim(),
+        updatedAt: Date.now()
+      }).then(() => alert("Restaurant profile saved successfully!"))
+        .catch(err => alert("Error: " + err.message));
+    });
+
+    // --- 4. REALTIME LISTENERS (MENU & ORDERS) ---
+    function initRealtimeListeners(uid) {
+      // 1. Menu Listener (/menus/{restaurantId})
+      db.ref(`menus/${uid}`).on("value", (snap) => {
+        menuItems = snap.val() || {};
+        renderMenu();
+      });
+
+      // 2. Orders Listener (/orders filtered by restaurantId)
+      db.ref("orders").orderByChild("restaurantId").equalTo(uid).on("value", (snap) => {
+        restaurantOrders = snap.val() || {};
+        renderOrders();
+        renderReports();
+      });
+      // Notify only for orders that enter this restaurant's query after the panel starts.
+      const incomingQuery = db.ref("orders").orderByChild("restaurantId").equalTo(uid);
+      incomingQuery.once("value").then((snap) => {
+        Object.keys(snap.val() || {}).forEach(id => seenRestaurantOrderIds.add(id));
+        incomingQuery.on("child_added", (orderSnap) => {
+          const orderId = orderSnap.key;
+          const order = orderSnap.val() || {};
+          if (seenRestaurantOrderIds.has(orderId)) return;
+          seenRestaurantOrderIds.add(orderId);
+          if (["PLACED", "PAYMENT_PENDING"].includes(String(order.status || "").toUpperCase())) {
+            const itemNames = (order.items || []).map(item => item.name).filter(Boolean).slice(0, 3).join(", ");
+            showOrderAlert("New Jashpur Foodies order", `Order #${orderId.slice(0, 8)} • ₹${Number(order.totalAmount || 0)} • ${itemNames || "Open your dashboard"}`);
+          }
+        });
+      }).catch(err => console.warn("Order alert listener:", err));
+    }
+    // --- 5. ORDERS WORKFLOW (Accept/Reject -> Preparing -> Ready) ---
+    function renderOrders() {
+      const feed = document.getElementById("kitchenOrdersFeed");
+      const filter = document.getElementById("orderStatusFilter").value;
+      const list = Object.entries(restaurantOrders).sort((a,b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+
+      const activeStatuses = ["PLACED", "ACCEPTED", "PREPARING", "READY_FOR_PICKUP"];
+      const activeCount = list.filter(([_, o]) => activeStatuses.includes(o.status)).length;
+      
+      const badge = document.getElementById("activeOrdersBadge");
+      if (activeCount > 0) {
+        badge.innerText = activeCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+
+      // Filter logic
+      const filtered = list.filter(([_, o]) => {
+        if (filter === "ACTIVE") return activeStatuses.includes(o.status);
+        if (filter === "COMPLETED") return o.status === "PICKED_UP" || o.status === "OUT_FOR_DELIVERY" || o.status === "DELIVERED";
+        if (filter === "ALL") return true;
+        return o.status === filter;
+      });
+
+      if (!filtered.length) {
+        feed.innerHTML = `
+          <div class="col-span-full py-16 text-center text-slate-400 text-xs bg-white rounded-3xl border border-slate-100">
+            <i class="fa-solid fa-fire-burner text-3xl mb-2 text-slate-300"></i>
+            <p>No orders currently match the selected filter.</p>
+          </div>
+        `;
+        return;
+      }
+      feed.innerHTML = filtered.map(([orderId, o]) => {
+        const time = new Date(o.createdAt || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        
+        return `
+          <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col justify-between space-y-4">
+            
+            <!-- Order Header -->
+            <div>
+              <div class="flex items-start justify-between border-b border-slate-100 pb-3">
+                <div>
+                  <span class="font-mono font-black text-xs text-slate-900">Order #${orderId.substring(0, 8)}</span>
+                  <p class="text-[11px] text-slate-400 mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${time}</p>
+                </div>
+                <div class="text-right">
+                  <span class="text-sm font-black text-slate-900">₹${o.totalAmount}</span>
+                  <span class="block text-[9px] font-extrabold text-orange-600">CASH ON DELIVERY</span>
+                </div>
+              </div>
+
+              <!-- Customer info -->
+              <div class="mt-2.5 text-xs text-slate-500 space-y-0.5">
+                <p><strong class="text-slate-700">Phone:</strong> ${escapeHtml(o.phone || 'N/A')}</p>
+                <p class="truncate"><strong class="text-slate-700">Address:</strong> ${escapeHtml(o.address || 'N/A')}</p>
+                <p><strong class="text-slate-700">Restaurant-to-customer distance:</strong> ${Number.isFinite(Number(o.deliveryDistanceKm)) ? Number(o.deliveryDistanceKm).toFixed(1) + ' km' : 'Not available'} ${o.deliveryDistanceSource === 'OSRM_ROAD_ROUTE' ? '(road route)' : '(customer estimate)'}</p>
+                ${o.locationLink ? `<p><a class="text-orange-600 font-bold underline" href="${escapeHtml(o.locationLink)}" target="_blank" rel="noopener">Open customer location in Maps</a></p>` : ''}
+              </div>
+
+              <!-- Items list -->
+              <div class="mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-100 space-y-1.5 text-xs">
+                ${(o.items || []).map(i => `
+                  <div class="flex justify-between items-center">
+                    <span class="font-bold text-slate-800">${escapeHtml(i.name)} <span class="text-orange-600 font-extrabold">&times; ${i.quantity || 1}</span></span>
+                    <span class="font-medium text-slate-600">₹${(i.price || 0) * (i.quantity || 1)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+              <!-- Status & Action Buttons -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-3 text-xs">
+                <span class="text-slate-400">Current Status:</span>
+                <span class="font-bold text-orange-600">${o.status}</span>
+              </div>
+              ${renderOrderWorkflowButtons(orderId, o.status)}
+            </div>
+
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderOrderWorkflowButtons(orderId, status) {
+      if (status === "PLACED") {
+        return `
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="updateOrderStatus('${orderId}', 'CANCELLED')" class="py-2.5 px-3 bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs rounded-xl transition border border-red-200">
+              Reject
+            </button>
+            <button onclick="updateOrderStatus('${orderId}', 'ACCEPTED')" class="py-2.5 px-3 bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-600/30 transition">
+              Accept Order
+            </button>
+          </div>
+        `;
+      } else if (status === "ACCEPTED") {
+        return `
+          <button onclick="updateOrderStatus('${orderId}', 'PREPARING')" class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-md shadow-amber-500/30 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-fire-burner"></i>
+            <span>Start Preparing (In Kitchen)</span>
+          </button>
+        `;
+      } else if (status === "PREPARING") {
+        return `
+        <button onclick="updateOrderStatus('${orderId}', 'READY_FOR_PICKUP')" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md shadow-emerald-600/30 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-bell-concierge"></i>
+            <span>Ready For Rider Pickup</span>
+          </button>
+        `;
+      } else if (status === "READY_FOR_PICKUP") {
+        return `
+          <div class="p-2 rounded-xl bg-purple-50 border border-purple-100 text-center text-xs font-bold text-purple-700">
+            Waiting for Delivery Partner to pick up
+          </div>
+        `;
+      } else if (status === "DELIVERED") {
+        return `
+          <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-100 text-center text-xs font-bold text-emerald-700">
+            ✓ Order Delivered & COD Collected
+          </div>
+        `;
+      } else if (status === "CANCELLED") {
+        return `
+          <div class="p-2 rounded-xl bg-red-50 border border-red-100 text-center text-xs font-bold text-red-600">
+            Cancelled
+          </div>
+        `;
+      }
+      return `
+        <div class="p-2 rounded-xl bg-slate-50 text-center text-xs font-bold text-slate-500">
+          In Transit / Picked Up
+        </div>
+      `;
+    }
+
+    function updateOrderStatus(orderId, nextStatus) {
+      db.ref(`orders/${orderId}`).update({
+        status: nextStatus,
+        updatedAt: Date.now()
+      }).catch(err => alert("Error updating status: " + err.message));
+    }
+
+    // --- 6. MENU MANAGEMENT ---
+    function renderMenu() {
+      const container = document.getElementById("restaurantMenuItems");
+      const items = Object.entries(menuItems);
+
+      document.getElementById("menuCountBadge").innerText = items.length;
+       if (!items.length) {
+        container.innerHTML = `
+          <div class="col-span-full py-16 text-center text-slate-400 text-xs bg-white rounded-3xl border border-slate-100">
+            <i class="fa-solid fa-utensils text-3xl mb-2 text-slate-300"></i>
+            <p>Your menu is currently empty.<br>Click "Add Food Item" above to add dishes.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(([itemId, item]) => {
+        const isAvail = item.available !== false;
+        const imgUrl = item.imageUrl || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80";
+
+        return `
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex flex-col justify-between ${!isAvail ? 'opacity-60' : ''}">
+            <div>
+              <div class="h-36 w-full rounded-2xl overflow-hidden bg-slate-100 mb-3 relative">
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.name)}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&q=80'" />
+                <span class="absolute top-2 right-2 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${isAvail ? 'bg-emerald-500 text-white' : 'bg-red-500 text-white'}">
+                  ${isAvail ? 'Available' : 'Sold Out'}
+                </span>
+              </div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-extrabold text-sm text-slate-900 leading-snug">${escapeHtml(item.name || 'Dish')}</h4>
+                <span class="font-black text-sm text-slate-900">₹${item.price}</span>
+              </div>
+              <p class="text-xs text-slate-400 line-clamp-2 mt-1">${escapeHtml(item.description || '')}</p>
+            </div>
+             <!-- Card Actions -->
+            <div class="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button onclick="toggleItemAvailability('${itemId}', ${!isAvail})" class="text-xs font-bold text-slate-600 hover:text-orange-600">
+                ${isAvail ? '<i class="fa-solid fa-toggle-on text-emerald-500 text-lg mr-1"></i> In Stock' : '<i class="fa-solid fa-toggle-off text-slate-300 text-lg mr-1"></i> Out of Stock'}
+              </button>
+              <div class="flex gap-1.5">
+                <button onclick="editMenuItem('${itemId}')" class="p-2 text-slate-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition" title="Edit Item">
+                  <i class="fa-solid fa-pen text-xs"></i>
+                </button>
+                <button onclick="deleteMenuItem('${itemId}')" class="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition" title="Delete Item">
+                  <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openMenuItemModal(itemId = null) {
+      document.getElementById("editItemId").value = itemId || '';
+      document.getElementById("menuModalTitle").innerText = itemId ? "Edit Food Item" : "Add New Food Item";
+
+      if (itemId && menuItems[itemId]) {
+        const item = menuItems[itemId];
+        document.getElementById("itemTitle").value = item.name || '';
+        document.getElementById("itemPrice").value = item.price || '';
+        document.getElementById("itemDesc").value = item.description || '';
+        document.getElementById("itemImage").value = item.imageUrl || '';
+        document.getElementById("itemAvailable").checked = item.available !== false;
+      } else {
+           document.getElementById("menuItemForm").reset();
+        document.getElementById("itemAvailable").checked = true;
+      }
+
+      document.getElementById("menuItemModal").classList.remove("hidden");
+    }
+
+    function closeMenuItemModal() {
+      document.getElementById("menuItemModal").classList.add("hidden");
+    }
+
+    document.getElementById("menuItemForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!currentPartner) return;
+
+      const itemId = document.getElementById("editItemId").value;
+      const name = document.getElementById("itemTitle").value.trim();
+      const price = Number(document.getElementById("itemPrice").value.trim());
+      const description = document.getElementById("itemDesc").value.trim();
+      const imageUrl = document.getElementById("itemImage").value.trim();
+      const available = document.getElementById("itemAvailable").checked;
+
+      const payload = {
+        name, price, description, imageUrl, available, updatedAt: Date.now()
+      };
+
+      const ref = itemId 
+        ? db.ref(`menus/${currentPartner.uid}/${itemId}`)
+        : db.ref(`menus/${currentPartner.uid}`).push();
+
+      ref.update(payload)
+        .then(() => {
+          closeMenuItemModal();
+          alert(itemId ? "Item updated!" : "New dish added to menu!");
+        })
+        .catch(err => alert("Error: " + err.message));
+    });
+
+    function toggleItemAvailability(itemId, newStatus) {
+      if (!currentPartner) return;
+      db.ref(`menus/${currentPartner.uid}/${itemId}`).update({ available: newStatus });
+    }
+
+    function editMenuItem(itemId) {
+      openMenuItemModal(itemId);
+    }
+
+    function deleteMenuItem(itemId) {
+      if (confirm("Remove this dish from your restaurant menu?")) {
+        db.ref(`menus/${currentPartner.uid}/${itemId}`).remove();
+      }
+    }
+     // --- 7. REPORTS & ANALYTICS ---
+    function renderReports() {
+      const list = Object.entries(restaurantOrders);
+      let grossCOD = 0;
+      let deliveredCount = 0;
+      let cancelledCount = 0;
+      const completedRows = [];
+
+      list.forEach(([orderId, o]) => {
+        const amt = Number(o.totalAmount || 0);
+        if (o.status === "DELIVERED") {
+          grossCOD += amt;
+          deliveredCount++;
+          completedRows.push([orderId, o]);
+        } else if (o.status === "CANCELLED") {
+          cancelledCount++;
+        }
+      });
+
+      document.getElementById("reportGrossRevenue").innerText = `₹${grossCOD.toLocaleString()}`;
+      document.getElementById("reportDeliveredCount").innerText = deliveredCount;
+      document.getElementById("reportCancelledCount").innerText = cancelledCount;
+
+      const tbody = document.getElementById("completedOrdersTable");
+      if (!completedRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400">No completed orders yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = completedRows.map(([orderId, o]) => {
+        const itemsSummary = (o.items || []).map(i => `${i.name} (x${i.quantity || 1})`).join(", ");
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="p-3.5 pl-6 font-mono font-bold text-slate-900">#${orderId.substring(0, 8)}</td>
+            <td class="p-3.5 text-slate-600">${escapeHtml(o.phone || 'N/A')}</td>
+            <td class="p-3.5 max-w-xs truncate text-slate-500">${escapeHtml(itemsSummary)}</td>
+            <td class="p-3.5 font-bold text-slate-900">₹${o.totalAmount}</td>
+            <td class="p-3.5 pr-6 text-right">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Delivered
+              </span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+    // --- 8. TAB NAVIGATION ---
+    function switchTab(tabId) {
+      document.getElementById("viewOrders").classList.add("hidden");
+      document.getElementById("viewMenu").classList.add("hidden");
+      document.getElementById("viewReports").classList.add("hidden");
+      document.getElementById("viewProfile").classList.add("hidden");
+
+      if (tabId === 'orders') document.getElementById("viewOrders").classList.remove("hidden");
+      if (tabId === 'menu') document.getElementById("viewMenu").classList.remove("hidden");
+      if (tabId === 'reports') document.getElementById("viewReports").classList.remove("hidden");
+      if (tabId === 'profile') document.getElementById("viewProfile").classList.remove("hidden");
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        tab.classList.remove("border-orange-600", "text-orange-600", "font-extrabold");
+        tab.classList.add("border-transparent", "text-slate-500");
+      });
+
+      const activeTabBtn = document.getElementById(`tabBtn-${tabId}`);
+      if (activeTabBtn) {
+        activeTabBtn.classList.remove("border-transparent", "text-slate-500");
+        activeTabBtn.classList.add("border-orange-600", "text-orange-600", "font-extrabold");
+      }
+    }
+
+    // --- UTILITIES ---
+    function escapeHtml(string) {
+      if (!string) return '';
+      return String(string)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        
